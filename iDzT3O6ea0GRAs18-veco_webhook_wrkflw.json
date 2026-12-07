@@ -1,0 +1,204 @@
+{
+  "name": "veco-webhook-wrkflw",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "outage-advisory",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "90d81f30-08ee-423e-9951-ca7678839b2d",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f67bb123-51b2-451e-b962-9dce8487ad23"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fni9EWWsCg9EnQAD",
+          "mode": "list",
+          "cachedResultName": "Link",
+          "cachedResultUrl": "/projects/3f3e2I5O8gKKlqMd/datatables/fni9EWWsCg9EnQAD"
+        },
+        "filters": {
+          "conditions": []
+        },
+        "limit": 1,
+        "orderBy": true
+      },
+      "id": "2519bc71-92d8-48bd-99f1-16aa0254b8ae",
+      "name": "Get row(s)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.advisory_links }}",
+        "options": {}
+      },
+      "id": "c4c5cf6e-cdb8-4c0d-af04-a033daf238dc",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "html = _items[0][\"json\"][\"data\"]\n\n\n# ==========================================\n# 1. Extract the date\n# ==========================================\n\nday = \"\"\n\n# Look specifically for <u ...> followed by <span>\nu_start = html.find(\"<u \")\n\nif u_start != -1:\n\n    span_start = html.find(\"<span>\", u_start)\n\n    if span_start != -1:\n\n        span_start = span_start + len(\"<span>\")\n\n        span_end = html.find(\"</span>\", span_start)\n\n        if span_end != -1:\n            day = html[span_start:span_end].strip()\n\n\n# ==========================================\n# 2. Extract all table cells\n# ==========================================\n\ncells = []\n\nparts = html.split(\"<td\")\n\nfor part in parts[1:]:\n\n    if \">\" not in part:\n        continue\n\n    content = part.split(\">\", 1)[1]\n\n    if \"</td>\" not in content:\n        continue\n\n    content = content.split(\"</td>\", 1)[0]\n\n\n    # Remove HTML tags\n    while \"<\" in content and \">\" in content:\n\n        start = content.find(\"<\")\n        end = content.find(\">\", start)\n\n        if end == -1:\n            break\n\n        content = content[:start] + \" \" + content[end + 1:]\n\n\n    # Clean whitespace\n    content = \" \".join(content.split())\n\n\n    # Decode HTML entities\n    content = content.replace(\"&amp;\", \"&\")\n    content = content.replace(\"&nbsp;\", \" \")\n\n\n    if content:\n        cells.append(content)\n\n\n# ==========================================\n# 3. Find Time + Areas Affected\n# ==========================================\n\nresults = []\n\ncurrent_time = \"\"\n\nfor i, cell in enumerate(cells):\n\n    if cell.lower() == \"time:\" and i + 1 < len(cells):\n\n        current_time = cells[i + 1]\n\n\n    elif cell.lower() == \"areas affected:\" and i + 1 < len(cells):\n\n        area = cells[i + 1]\n\n        results.append({\n            \"json\": {\n                \"affected\": {\n                    \"day\": day,\n                    \"time\": current_time,\n                    \"area\": area\n                }\n            }\n        })\n\n        current_time = \"\"\n\n\nreturn results"
+      },
+      "id": "01c0ec86-8418-4168-9892-fb40653b951c",
+      "name": "Code in Python",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combineBySql",
+        "query": "SELECT input1.affected AS affected\nFROM input1\nWHERE input1.affected->area LIKE ?",
+        "options": {
+          "queryParameters": "={{ ['%' + $('Webhook').item.json.query.area + '%'] }}"
+        }
+      },
+      "id": "c7aaac1e-341f-4f0e-b0a3-a4a60854150e",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        304,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Loop over input items and add a new field called 'my_new_field' to the JSON of each one\nfor item in _items:\n  item[\"json\"][\"my_new_field\"] = 1\nreturn _items"
+      },
+      "id": "b8a93d08-d192-4fae-91ae-fae4345fbdc7",
+      "name": "Code in Python1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($input.all().map(item => item.json.affected)) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "afc45c80-a3de-4c89-9c20-158e44db414c",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        656,
+        144
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in Python1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": null,
+  "active": true
+}

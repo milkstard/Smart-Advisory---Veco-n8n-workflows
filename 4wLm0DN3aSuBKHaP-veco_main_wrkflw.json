@@ -1,0 +1,260 @@
+{
+  "name": "veco-main-wrkflw",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -96,
+        -32
+      ],
+      "id": "be394dbf-1f2f-4b86-a3a9-694d2abd647a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://www.visayanelectric.com/customer-services/service-advisory",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          },
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        -32
+      ],
+      "id": "a72a9dae-d043-4d40-b9ef-8a556fd6621a",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Loop over input items and add a new field called 'my_new_field' to the JSON of each one\nhtml = _items[0][\"json\"][\"data\"]\n\nprefix = 'https://www.visayanelectric.com/post/service-interruption-'\n\nparts = html.split(prefix)\n\nlinks = []\n\nfor part in parts[1:]:\n    link = prefix + part.split('\"')[0]\n    links.append(link)\n\nunique_links = list(dict.fromkeys(links))\n  \nreturn [\n    {\n        \"json\": {\n          \"link\": link\n        }\n    }\n    for link in unique_links\n]\n# for item in _items:\n#   item[\"json\"][\"my_new_field\"] = 1\n# return _items"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        -32
+      ],
+      "id": "b6ac5e83-20d7-4ca3-b8ff-20933f407250",
+      "name": "Code in Python"
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fni9EWWsCg9EnQAD",
+          "mode": "list",
+          "cachedResultName": "Link",
+          "cachedResultUrl": "/projects/3f3e2I5O8gKKlqMd/datatables/fni9EWWsCg9EnQAD"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "advisory_links",
+              "keyValue": "={{ $json.link }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        176
+      ],
+      "id": "6fbe385e-aa34-4aaa-909a-30918a71a443",
+      "name": "If row does not exist"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "fni9EWWsCg9EnQAD",
+          "mode": "list",
+          "cachedResultName": "Link",
+          "cachedResultUrl": "/projects/3f3e2I5O8gKKlqMd/datatables/fni9EWWsCg9EnQAD"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "advisory_links": "={{ $json.link }}"
+          },
+          "matchingColumns": [
+            "advisory_links"
+          ],
+          "schema": [
+            {
+              "id": "advisory_links",
+              "displayName": "advisory_links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        176
+      ],
+      "id": "1dad0dbb-d8ff-4e56-b052-e7bef3944ace",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "chatId": "7486355358",
+        "text": "=Hello,\n\nPlease be advise on the VECO rotational electric outage:\n\nClick the link to see if your area is affected:\n\n{{ $json.advisory_links }}\n\nThank you.",
+        "replyMarkup": "={{ $json.advisory_links }}",
+        "forceReply": {},
+        "replyKeyboardOptions": {},
+        "replyKeyboardRemove": {},
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        176
+      ],
+      "id": "3a3d112b-0b22-40c2-ab35-422ab55ba9a1",
+      "name": "Send a text message",
+      "webhookId": "9c4b54b6-b17e-44c2-8105-5b7b68890dcb",
+      "credentials": {
+        "telegramApi": {
+          "id": "COh4pySPwHakXMjq",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Smart Advisory - Veco",
+        "height": 80,
+        "width": 288
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -528,
+        -96
+      ],
+      "typeVersion": 1,
+      "id": "b2679594-5a54-4cc9-abc2-15c7dfc9e26a",
+      "name": "Sticky Note"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python": {
+      "main": [
+        [
+          {
+            "node": "If row does not exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If row does not exist": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "JRpfYpok4Qk54KFp",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": [
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null
+      ]
+    }
+  },
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "active": true
+}

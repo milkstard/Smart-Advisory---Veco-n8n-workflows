@@ -1,0 +1,139 @@
+{
+  "name": "veco-err-handling",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        48,
+        -16
+      ],
+      "id": "74285bca-9305-401f-a7b1-3f75da412d39",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create a brief explanation to let the admin know the current issue or error in the application. Only send a one or two sentence max.\n\nError:\nn&n url: {{ $json.execution.url }}\nerror message: {{ $json.execution.error.message }}\nerror stacktrace: {{ $json.execution.error.stack }}\nworkflow name: {{ $json.workflow.name }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        272,
+        -16
+      ],
+      "id": "979af7c7-7508-45cc-928c-17f0e525abe2",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        176
+      ],
+      "id": "199c3ec1-fe53-4950-bd37-f74278511c48",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "r36UnYLG8DWDHHop",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "SVwuqm9U6hL23frQ",
+          "mode": "list",
+          "cachedResultName": "veco_error_logs",
+          "cachedResultUrl": "/projects/3f3e2I5O8gKKlqMd/datatables/SVwuqm9U6hL23frQ"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "error_msg": "={{ $json.output }}"
+          },
+          "matchingColumns": [
+            "error_msg"
+          ],
+          "schema": [
+            {
+              "id": "error_msg",
+              "displayName": "error_msg",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        -16
+      ],
+      "id": "06098dfd-3dae-4b97-a946-d2f58990d515",
+      "name": "Insert row"
+    }
+  ],
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "active": true
+}
